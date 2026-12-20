@@ -15,7 +15,7 @@
 
 // CONFIG3
 #pragma config WPFP = WPFP127           // Write Protection Flash Page Segment Boundary (Page 127 (0x1FC00))
-#pragma config SOSCSEL = ON             // SOSC Selection bits (SOSC circuit selected)
+#pragma config SOSCSEL = ON             // SOSC Selection bits (SOSC circuit selected) 
 #pragma config WDTWIN = PS25_0          // Window Mode Watchdog Timer Window Width Select (Watch Dog Timer Window Width is 25 percent)
 #pragma config PLLSS = PLL_FRC          // PLL Secondary Selection Configuration bit (PLL is fed by the on-chip Fast RC (FRC) oscillator)
 #pragma config BOREN = OFF              // Brown-out Reset Enable (Brown-out Reset Disabled)
@@ -1111,7 +1111,8 @@ void InitClock(unsigned int month, unsigned int day, unsigned int hour, unsigned
     RCFGCALbits.RTCEN = 0;
 
 	// Change clock source
-	RTCPWCbits.RTCLK = 0x0; // SOSC clock
+	//RTCPWCbits.RTCLK = 0x0; // external 32.768 kHz crystal
+	RTCPWCbits.RTCLK = 0x1; // internal oscillator
 
     // Point to the first register (Year). RTCPTR decrements after each access.
     RCFGCALbits.RTCPTR = 3;
@@ -1163,7 +1164,8 @@ void IncClock()
 
 void CalcClock()
 {
-	// method with 32.768kHz crystal
+/*
+	// method using external 32.768kHz crystal
 
 	unsigned int buffer;
 
@@ -1197,8 +1199,28 @@ void CalcClock()
 	//clock_digit[2] = (unsigned char)((clock_sec & 0x00F0)>>4);
 	//clock_digit[3] = (unsigned char)((clock_sec & 0x000F));
 
-/*
-	// method without 32.768kHz crystal
+	clock_date_day[0] = (unsigned char)((clock_day & 0x00F0)>>4) + 0x30;
+	clock_date_day[1] = (unsigned char)((clock_day & 0x000F)) + 0x30;
+
+	switch (clock_mon)
+	{
+		case 0x01: { clock_date_mon[0] = 'J'; clock_date_mon[1] = 'A'; clock_date_mon[2] = 'N'; break; }
+		case 0x02: { clock_date_mon[0] = 'F'; clock_date_mon[1] = 'E'; clock_date_mon[2] = 'B'; break; }
+		case 0x03: { clock_date_mon[0] = 'M'; clock_date_mon[1] = 'A'; clock_date_mon[2] = 'R'; break; }
+		case 0x04: { clock_date_mon[0] = 'A'; clock_date_mon[1] = 'P'; clock_date_mon[2] = 'R'; break; }
+		case 0x05: { clock_date_mon[0] = 'M'; clock_date_mon[1] = 'A'; clock_date_mon[2] = 'Y'; break; }
+		case 0x06: { clock_date_mon[0] = 'J'; clock_date_mon[1] = 'U'; clock_date_mon[2] = 'N'; break; }
+		case 0x07: { clock_date_mon[0] = 'J'; clock_date_mon[1] = 'U'; clock_date_mon[2] = 'L'; break; }
+		case 0x08: { clock_date_mon[0] = 'A'; clock_date_mon[1] = 'U'; clock_date_mon[2] = 'G'; break; }
+		case 0x09: { clock_date_mon[0] = 'S'; clock_date_mon[1] = 'E'; clock_date_mon[2] = 'P'; break; }
+		case 0x10: { clock_date_mon[0] = 'O'; clock_date_mon[1] = 'C'; clock_date_mon[2] = 'T'; break; }
+		case 0x11: { clock_date_mon[0] = 'N'; clock_date_mon[1] = 'O'; clock_date_mon[2] = 'V'; break; }
+		case 0x12: { clock_date_mon[0] = 'D'; clock_date_mon[1] = 'E'; clock_date_mon[2] = 'C'; break; }
+		default: { clock_date_mon[0] = '?'; clock_date_mon[1] = '?'; clock_date_mon[2] = '?'; break; }
+	}
+*/
+
+	// method using internal oscillator
 
 	// retrieves the min/sec each time
 	clock_val = (RTCVAL & 0x00FF);
@@ -1258,7 +1280,9 @@ void CalcClock()
 	//clock_digit[1] = (unsigned char)(clock_min % 10);
 	//clock_digit[2] = (unsigned char)(clock_sec / 10);
 	//clock_digit[3] = (unsigned char)(clock_sec % 10);
-*/
+
+	clock_date_day[0] = (unsigned char)(clock_day / 10) + 0x30;
+	clock_date_day[1] = (unsigned char)(clock_day % 10) + 0x30;
 
 	switch (clock_mon)
 	{
@@ -1276,10 +1300,6 @@ void CalcClock()
 		case 0x0C: { clock_date_mon[0] = 'D'; clock_date_mon[1] = 'E'; clock_date_mon[2] = 'C'; break; }
 		default: { clock_date_mon[0] = '?'; clock_date_mon[1] = '?'; clock_date_mon[2] = '?'; break; }
 	}
-
-	clock_date_day[0] = (unsigned char)(clock_day / 10) + 0x30;
-	clock_date_day[1] = (unsigned char)(clock_day % 10) + 0x30;
-
 
 	// half-ticks
 	clock_half = ((clock_half + 1) & 0x00FF);
